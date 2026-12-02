@@ -1,0 +1,347 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		C6EFA69F70201659E5C59BA5 /* app_swift */ = {isa = PBXBuildFile; fileRef = 863FF2791839B92B7BE02C78; };
+		F7ECA1ADA43C79F23D82003F /* content_swift */ = {isa = PBXBuildFile; fileRef = B20D02C8A810CF63B7013039; };
+		FBBD929743FFA292FC40523C /* shared_swift */ = {isa = PBXBuildFile; fileRef = 6E4E0FD0A814F33D32EE7C9F; };
+		5553A828506B8D8DFBE50CE7 /* intents_swift */ = {isa = PBXBuildFile; fileRef = 899859EE2FD69E68B25614A6; };
+		33B3A3EAC984BEF2225618F6 /* assets */ = {isa = PBXBuildFile; fileRef = 32BB636196F91ED59D7A4919; };
+		4BE48EE034C707A966822F77 /* bc_swift */ = {isa = PBXBuildFile; fileRef = 1405A5149E11F7EC96F5B8E6; };
+		34E21692A786A6315E3FC9E0 /* shared_swift */ = {isa = PBXBuildFile; fileRef = 6E4E0FD0A814F33D32EE7C9F; };
+		42F3D825254B29C0DD551A7A /* ctrl_swift */ = {isa = PBXBuildFile; fileRef = 40DFF83707C79216E186F134; };
+		8803262933C0414F9D4E1550 /* shared_swift */ = {isa = PBXBuildFile; fileRef = 6E4E0FD0A814F33D32EE7C9F; };
+		7DED0A8B29BED04BB2D641C5 /* intents_swift */ = {isa = PBXBuildFile; fileRef = 899859EE2FD69E68B25614A6; };
+		04AB3BF6EEA08D4DEB4DECA1 /* bc_prod */ = {isa = PBXBuildFile; fileRef = 14DC7236856AD635950F4A5B; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2A20B0D47689A19F58E2835B /* ctrl_prod */ = {isa = PBXBuildFile; fileRef = AE7E77D8294863F421A3A2CF; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4DD5EC48859E21D571D25758 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595;
+			proxyType = 1;
+			remoteGlobalIDString = 8E81B7AC98033270B7A44096;
+			remoteInfo = target_bc;
+		};
+		809C03BF041098D8430E605A = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595;
+			proxyType = 1;
+			remoteGlobalIDString = 97B30E45C33F03883B86F15C;
+			remoteInfo = target_ctrl;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		42C364522CBC0A49AC97AD55 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				04AB3BF6EEA08D4DEB4DECA1,
+				2A20B0D47689A19F58E2835B,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		6E4E0FD0A814F33D32EE7C9F /* ClipRecShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Shared/ClipRecShared.swift"; sourceTree = "<group>"; };
+		899859EE2FD69E68B25614A6 /* SharedAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Shared/SharedAppIntents.swift"; sourceTree = "<group>"; };
+		863FF2791839B92B7BE02C78 /* ClipRecApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ClipRec/ClipRecApp.swift"; sourceTree = "<group>"; };
+		B20D02C8A810CF63B7013039 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ClipRec/ContentView.swift"; sourceTree = "<group>"; };
+		32BB636196F91ED59D7A4919 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "ClipRec/Assets.xcassets"; sourceTree = "<group>"; };
+		EA9BA71D2009ADF456310297 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "ClipRec/Info.plist"; sourceTree = "<group>"; };
+		633B6A7BDDB9BA353531FBBC /* ClipRec.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ClipRec/ClipRec.entitlements"; sourceTree = "<group>"; };
+		1405A5149E11F7EC96F5B8E6 /* SampleHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ClipRecBroadcast/SampleHandler.swift"; sourceTree = "<group>"; };
+		E13F7645B30FE42E99853C7E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "ClipRecBroadcast/Info.plist"; sourceTree = "<group>"; };
+		E1C7CCB0884B2804FEA38BAF /* ClipRecBroadcast.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ClipRecBroadcast/ClipRecBroadcast.entitlements"; sourceTree = "<group>"; };
+		40DFF83707C79216E186F134 /* ClipRecControlBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ClipRecControl/ClipRecControlBundle.swift"; sourceTree = "<group>"; };
+		3E5B2ACC8324D5172369383A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "ClipRecControl/Info.plist"; sourceTree = "<group>"; };
+		63ABB8ADAF4B66C6C78DD2C0 /* ClipRecControl.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ClipRecControl/ClipRecControl.entitlements"; sourceTree = "<group>"; };
+		A058428A9B17D4A01661B4FF /* ClipRec.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ClipRec.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		14DC7236856AD635950F4A5B /* ClipRecBroadcast.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = "ClipRecBroadcast.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		AE7E77D8294863F421A3A2CF /* ClipRecControl.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = "ClipRecControl.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F72F053D4455B87BA57FD8AA = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		36C6490FF3B77F8A46C80A89 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		2AD7A9D078B376C91845FD88 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		E0C1FCE8599CFD8B29DA77CF = {
+			isa = PBXGroup;
+			children = (
+				6E4E0FD0A814F33D32EE7C9F,
+				899859EE2FD69E68B25614A6,
+				863FF2791839B92B7BE02C78,
+				B20D02C8A810CF63B7013039,
+				32BB636196F91ED59D7A4919,
+				EA9BA71D2009ADF456310297,
+				633B6A7BDDB9BA353531FBBC,
+				1405A5149E11F7EC96F5B8E6,
+				E13F7645B30FE42E99853C7E,
+				E1C7CCB0884B2804FEA38BAF,
+				40DFF83707C79216E186F134,
+				3E5B2ACC8324D5172369383A,
+				63ABB8ADAF4B66C6C78DD2C0,
+				50CF74D469E6088F9EB7D00E,
+			);
+			sourceTree = "<group>";
+		};
+		50CF74D469E6088F9EB7D00E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A058428A9B17D4A01661B4FF,
+				14DC7236856AD635950F4A5B,
+				AE7E77D8294863F421A3A2CF,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E92819776D1D900150F17949 /* ClipRec */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BA42D8F68ED6A7B3A0A272E9;
+			buildPhases = (
+				A26B49697F3E690398527AAB,
+				F72F053D4455B87BA57FD8AA,
+				509E3C5AD660F43AEF16CAB4,
+				42C364522CBC0A49AC97AD55,
+			);
+			buildRules = ();
+			dependencies = (
+				764A88E99317A37D5DB593E4,
+				588816D1B8F36CCFE577DF75,
+			);
+			name = ClipRec;
+			productName = ClipRec;
+			productReference = A058428A9B17D4A01661B4FF;
+			productType = "com.apple.product-type.application";
+		};
+		8E81B7AC98033270B7A44096 /* ClipRecBroadcast */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4AE80C7714DEEA030A37E3DF;
+			buildPhases = (
+				18089C6B440973805DED0276,
+				36C6490FF3B77F8A46C80A89,
+				B1BA0D003673D4AE27922EB1,
+			);
+			buildRules = ();
+			dependencies = (
+			);
+			name = ClipRecBroadcast;
+			productName = ClipRecBroadcast;
+			productReference = 14DC7236856AD635950F4A5B;
+			productType = "com.apple.product-type.app-extension";
+		};
+		97B30E45C33F03883B86F15C /* ClipRecControl */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2B4F6A710C043908F44F86ED;
+			buildPhases = (
+				76A81F416AD7EBBB489C6900,
+				2AD7A9D078B376C91845FD88,
+				470E453842BC71FD956E8642,
+			);
+			buildRules = ();
+			dependencies = (
+			);
+			name = ClipRecControl;
+			productName = ClipRecControl;
+			productReference = AE7E77D8294863F421A3A2CF;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					E92819776D1D900150F17949 = { ProvisioningStyle = Automatic; };
+					8E81B7AC98033270B7A44096 = { ProvisioningStyle = Automatic; };
+					97B30E45C33F03883B86F15C = { ProvisioningStyle = Automatic; };
+				};
+			};
+			buildConfigurationList = BD44C8D3D68438F516D2FB8A;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ja;
+			hasScannedForEncodings = 0;
+			knownRegions = (ja, en, Base);
+			mainGroup = E0C1FCE8599CFD8B29DA77CF;
+			productRefGroup = 50CF74D469E6088F9EB7D00E;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E92819776D1D900150F17949,
+				8E81B7AC98033270B7A44096,
+				97B30E45C33F03883B86F15C,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		509E3C5AD660F43AEF16CAB4 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (33B3A3EAC984BEF2225618F6, ); runOnlyForDeploymentPostprocessing = 0; };
+		B1BA0D003673D4AE27922EB1 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		470E453842BC71FD956E8642 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A26B49697F3E690398527AAB = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (C6EFA69F70201659E5C59BA5, F7ECA1ADA43C79F23D82003F, FBBD929743FFA292FC40523C, 5553A828506B8D8DFBE50CE7, ); runOnlyForDeploymentPostprocessing = 0; };
+		18089C6B440973805DED0276 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (4BE48EE034C707A966822F77, 34E21692A786A6315E3FC9E0, ); runOnlyForDeploymentPostprocessing = 0; };
+		76A81F416AD7EBBB489C6900 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (42F3D825254B29C0DD551A7A, 8803262933C0414F9D4E1550, 7DED0A8B29BED04BB2D641C5, ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		764A88E99317A37D5DB593E4 = {isa = PBXTargetDependency; target = 8E81B7AC98033270B7A44096; targetProxy = 4DD5EC48859E21D571D25758; };
+		588816D1B8F36CCFE577DF75 = {isa = PBXTargetDependency; target = 97B30E45C33F03883B86F15C; targetProxy = 809C03BF041098D8430E605A; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		23B079F7FF4635FCE9307A6B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = "NO";
+				CLANG_ENABLE_MODULES = "YES";
+				CLANG_ENABLE_OBJC_ARC = "YES";
+				CODE_SIGN_STYLE = "Automatic";
+				CURRENT_PROJECT_VERSION = "5";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				MARKETING_VERSION = "1.0";
+				SDKROOT = "iphoneos";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1";
+				DEBUG_INFORMATION_FORMAT = "dwarf";
+				GCC_OPTIMIZATION_LEVEL = "0";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";
+			};
+			name = Debug;
+		};
+		24D7E980E75A298E54B03BE8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = "NO";
+				CLANG_ENABLE_MODULES = "YES";
+				CLANG_ENABLE_OBJC_ARC = "YES";
+				CODE_SIGN_STYLE = "Automatic";
+				CURRENT_PROJECT_VERSION = "5";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				MARKETING_VERSION = "1.0";
+				SDKROOT = "iphoneos";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = "wholemodule";
+			};
+			name = Release;
+		};
+		F6026E41288CE22A93DE66C6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				CODE_SIGN_ENTITLEMENTS = "ClipRec/ClipRec.entitlements";
+				INFOPLIST_FILE = "ClipRec/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.cliprec";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = "NO";
+			};
+			name = Debug;
+		};
+		D03A1A0C7A462E66CA63A4AF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				CODE_SIGN_ENTITLEMENTS = "ClipRec/ClipRec.entitlements";
+				INFOPLIST_FILE = "ClipRec/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.cliprec";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = "NO";
+			};
+			name = Release;
+		};
+		70099C41409A3B1E8E14B890 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = "YES";
+				CODE_SIGN_ENTITLEMENTS = "ClipRecBroadcast/ClipRecBroadcast.entitlements";
+				INFOPLIST_FILE = "ClipRecBroadcast/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.cliprec.broadcast";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = "YES";
+			};
+			name = Debug;
+		};
+		E00C0DA4BC825DF25FCF7EDC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = "YES";
+				CODE_SIGN_ENTITLEMENTS = "ClipRecBroadcast/ClipRecBroadcast.entitlements";
+				INFOPLIST_FILE = "ClipRecBroadcast/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.cliprec.broadcast";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = "YES";
+			};
+			name = Release;
+		};
+		A25ECE6DEE5703239DF3B5D7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = "YES";
+				CODE_SIGN_ENTITLEMENTS = "ClipRecControl/ClipRecControl.entitlements";
+				INFOPLIST_FILE = "ClipRecControl/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.cliprec.control";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = "YES";
+			};
+			name = Debug;
+		};
+		DE1CB8BC1FD429301AB00D61 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = "YES";
+				CODE_SIGN_ENTITLEMENTS = "ClipRecControl/ClipRecControl.entitlements";
+				INFOPLIST_FILE = "ClipRecControl/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.cliprec.control";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = "YES";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		BD44C8D3D68438F516D2FB8A = {isa = XCConfigurationList; buildConfigurations = (23B079F7FF4635FCE9307A6B, 24D7E980E75A298E54B03BE8); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		BA42D8F68ED6A7B3A0A272E9 = {isa = XCConfigurationList; buildConfigurations = (F6026E41288CE22A93DE66C6, D03A1A0C7A462E66CA63A4AF); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		4AE80C7714DEEA030A37E3DF = {isa = XCConfigurationList; buildConfigurations = (70099C41409A3B1E8E14B890, E00C0DA4BC825DF25FCF7EDC); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		2B4F6A710C043908F44F86ED = {isa = XCConfigurationList; buildConfigurations = (A25ECE6DEE5703239DF3B5D7, DE1CB8BC1FD429301AB00D61); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595;
+}

@@ -1,8 +1,11 @@
 .venv/
+bin/
 config.json
+ios/ExportOptions.plist
 __pycache__/
 *.mov
 *.mp4
 *.m4a
+*.mp3
 .DS_Store
 *.log

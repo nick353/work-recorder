@@ -1,6 +1,9 @@
 {
   "recordings_dir": "~/Movies/WorkRecorder",
-  "whisper_model": "small",
-  "language": "",
+  "max_size_mb": 4.5,
+  "audio_max_size_mb": 9.5,
+  "audio_bitrate_kbps": 16,
+  "default_voice": false,
+  "show_clicks": true,
   "ui_language": "auto"
 }

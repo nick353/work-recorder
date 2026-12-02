@@ -2,36 +2,29 @@
 
 [日本語](USAGE.ja.md)
 
-Show a manual task once -> an AI agent writes it up as steps and turns it into a reusable skill.
-Things that are hard to explain in words are easy to hand over as a recording.
+A two-button edge notch for **lightweight screen recordings (under 5MB MP4)** and **meeting/interview audio recordings (your voice + system audio, under 10MB MP3)**, automatically copied to your clipboard for instant `Cmd+V`.
 
-### 1. Record
-- Move the mouse to the **right edge** of the screen. A black notch slides out (when idle it is just a thin black line).
-- Click **Record**. **Talk while you work** ("I pick this one because the number is high", "skip this company because..."). Your voice is transcribed, so the AI can read *why* you did each thing.
-- While recording you see a red square and the elapsed time. Click again to stop and save.
-- To record without voice, hold the **option** key while clicking.
-- **ctrl + option + cmd + R** also starts and stops recording.
+### 1. Screen Recording (top red button)
+- Move the cursor to the **right edge** of your screen to reveal the black notch.
+- Click the top **Record** button to start recording (silent by default).
+- Click again to stop. It automatically compresses to an **MP4 under 5MB** and copies it to your clipboard.
+- Once the green checkmark appears, just press **`Cmd + V`** in Slack, ChatGPT, Claude, etc.
+- Hold **option** while clicking to include microphone audio.
+- Shortcut: **ctrl + option + cmd + R**.
 
-### 2. Move the notch
-- **Press and hold** the notch (or press and drag) to pick it up. Move it up/down or to the opposite edge.
-- When you let go it snaps to the nearest left/right edge. The position is remembered.
+### 2. Meeting / Interview Audio Recording (bottom blue mic button, macOS 15+)
+- Click the bottom **Audio** button to record both **your microphone** and **system audio (the other party's voice in Zoom / Meet / Teams, etc.)**.
+- Click again to stop. Both tracks are normalized, mixed, compressed into a **16kbps MP3 under 10MB (up to ~80 minutes)**, and copied to your clipboard.
+- Press **`Cmd + V`** to drop it straight into your transcription or notes tool.
+- Recordings over ~80 minutes are automatically split into lossless MP3 parts under 10MB (part 1 is copied automatically; click the notification to reveal all parts).
+- Shortcut: **ctrl + option + cmd + A**.
+- **Tip for best audio**: Use wired headphones, or set output = headphones and input = Mac built-in mic. Avoid playing the call over speakers (causes echo).
 
-### 3. Recordings pile up
-- When you stop, the recording is saved on this Mac only (default `~/Movies/WorkRecorder`; change `recordings_dir` in `config.json`). Nothing is uploaded.
-- In the background the video is shrunk, your speech is transcribed and contact sheets of the screen are made (longer recordings take longer). A notification appears when done.
-- **Pending N** on the notch is the number of recordings waiting for the AI. Click it to open the recordings folder.
+### 3. Move the notch / open saved files
+- **Press and hold** (or drag) the notch to move it vertically or snap it to the opposite edge. Position is remembered.
+- **Cmd + click** opens the recordings folder (default `~/Movies/WorkRecorder`) in Finder.
 
-### 4. Hand it to the AI
-- Tell Claude Code or Codex: "**review my work recording**" (the installed `work-recorder` skill is used; "作業録画を見て" works too).
-- The AI reads the recording, writes numbered steps, and proposes "this is task X of job Y, to be run at frequency Z". It asks about decisions it could not infer.
-- Once you agree, the AI turns it into a skill (a written procedure it can follow next time), compares the first run with your recording, fixes the differences, and then takes over.
-
-### Good things to record
-- Tasks that involve **judgment** are worth the most (not just clicks - the "why I chose this" part).
-- Examples: how you research competitors, how you pick topics, how you assemble a weekly report, how you prepare invoices or stock sheets.
-- 5-15 minutes per recording is plenty.
-
-### Troubleshooting
-- Recording is not saved -> System Settings > Privacy & Security > **Screen Recording**: enable Hammerspoon, then quit and reopen Hammerspoon.
-- Health check: run `./doctor.sh` in the tool's folder; it prints what to fix.
-- Remove: `./uninstall.sh` (your recordings are not deleted).
+### 4. Troubleshooting
+- Nothing saved -> In **System Settings > Privacy & Security**, enable **Hammerspoon** for **Screen & System Audio Recording** and **Microphone**, then quit and reopen Hammerspoon.
+- Health check: run `./doctor.sh` in this folder to see what needs fixing.
+- Uninstall: `./uninstall.sh` (saved recordings are never deleted).

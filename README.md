@@ -2,95 +2,130 @@
 
 [日本語](README.ja.md) | English
 
-**A macOS side-notch button that screen-records your manual work with your voice, so an AI agent (Claude Code, Codex...) can turn it into a reusable skill.**
+**A macOS side-notch tool with two one-click buttons: lightweight screen recording (under 5MB MP4) and dual-track meeting/interview audio recording (your mic + system audio, under 10MB MP3) — automatically copied to your clipboard when finished.**
 
 <!-- demo -->
-<p align="center"><img src="docs/screenshot.png" width="220" alt="The Record button opens from the screen edge"></p>
+<p align="center"><img src="docs/screenshot.png" width="220" alt="Two-button side notch for screen recording and audio recording"></p>
 
-## Why
+## Features
 
-Explaining a task in words makes an AI misunderstand it. Showing it once, while talking, does not.
-Work Recorder gives you a button on the edge of your screen: press, do the task out loud, press again. Everything - the video, a transcript of what you said, and a contact sheet of frames with timestamps - is prepared locally and laid out so an AI can read it, write the steps, and turn them into a skill.
+A slim black notch sits on the edge of your screen. Move your cursor to the edge and **two buttons** slide out. When you stop, the file is compressed locally and **copied straight to your clipboard — just press `Cmd+V`** into Slack, ChatGPT, Claude, Notion, or any transcription tool.
 
-- A black notch is docked to the edge of the screen. Move the mouse there and a **Record** button slides out.
-- Pick it up with a long press to move it up/down or to the other edge. It snaps back and remembers the spot.
-- Recordings stay on your Mac. Speech-to-text runs locally. Nothing is uploaded.
-- Say "review my work recording" to your AI. It reads the recording, proposes how to run the task, and writes the skill.
-- UI text follows your Mac language (Japanese or English).
+- **Top: Record (Screen Recording, under 5MB)**
+  - Captures your screen and automatically compresses it into a lightweight MP4 under **5MB** (default target: 4.5MB), then copies the file to your clipboard.
+  - Silent by default; hold `option` while clicking to include your microphone.
+  - Shortcut: `ctrl + option + cmd + R`
+- **Bottom: Audio (Meeting & Interview Recording, under 10MB, macOS 15+)**
+  - Simultaneously captures **your microphone** and **system audio (the other party's voice in Zoom / Meet / Teams, etc.)** on separate tracks with synchronized timestamps, normalizes both levels, and mixes them cleanly.
+  - Compresses up to **80 minutes at 16kbps MP3 under 10MB** (default target: 9.5MB) and copies it to your clipboard.
+  - Longer sessions (>80 min) are automatically split into lossless MP3 parts under 10MB without lowering quality.
+  - No virtual audio driver (like BlackHole) required.
+  - Shortcut: `ctrl + option + cmd + A`
+- **Built for daily use**
+  - Long-press (or drag) the notch to move it anywhere vertically or snap it to the opposite screen edge; position is remembered.
+  - `cmd + click` opens your recordings folder in Finder.
+  - **100% local**: recording and compression happen on your Mac with zero network uploads.
+  - UI automatically follows your macOS language (English / Japanese).
 
 ## Requirements
-- macOS 12 or later (Apple silicon or Intel)
-- [Homebrew](https://brew.sh) (used to install Hammerspoon and ffmpeg)
-- Python 3.9+ (included with the Xcode command line tools)
-- Free disk space: ~200MB for transcription, plus a ~500MB speech model downloaded on first use (optional: `--no-transcribe`)
+
+- **macOS 12+** (screen recording) / **macOS 15+** (dual-track mic + system audio recording)
+  - Works on both Apple Silicon and Intel Macs
+- [Homebrew](https://brew.sh) (installs Hammerspoon and ffmpeg)
+- For the Audio button: Xcode Command Line Tools (`xcode-select --install` if `swiftc` is not installed)
 
 ## Install (one line)
+
 ```bash
 git clone https://github.com/nick353/work-recorder.git ~/work-recorder && ~/work-recorder/install.sh
 ```
-Flags: `--no-transcribe` (skip speech-to-text), `--no-skill` (do not install the AI skill), `--no-open` (do not open System Settings). Running it again is safe.
 
-Or let your AI do it: open the folder in Claude Code / Codex and say *"set up this repository"* - it follows [AGENTS.md](AGENTS.md).
+Safe to re-run anytime (it preserves your existing `~/.hammerspoon/init.lua` and only manages its own block).
+Optional flags: `--no-open` (don't open System Settings), `--with-skill` (install optional AI skill), `--with-transcribe` (install optional Python faster-whisper environment).
 
-Then, in **System Settings > Privacy & Security**, turn on **Hammerspoon** for:
-1. **Screen Recording** (required; quit and reopen Hammerspoon afterwards)
-2. **Microphone** (to record with voice)
-3. **Accessibility** (optional; logs window titles)
+Or ask Claude Code / Codex in this folder: *"set up this repository"* (follows [AGENTS.md](AGENTS.md)).
 
-Check everything with `./doctor.sh`.
+### Grant Permissions (first time only)
 
-## Use
-See [docs/USAGE.md](docs/USAGE.md). In short:
-1. Move the mouse to the screen edge -> click **Record** -> talk while you work -> click again (or press `ctrl+option+cmd+R`). Hold `option` while clicking to record without voice.
-2. Wait for the "Recording saved" notification.
-3. Tell your AI: **"review my work recording"**.
+In **System Settings > Privacy & Security**, turn ON **Hammerspoon** for:
+1. **Screen & System Audio Recording** — required for screen recording and capturing system audio (quit and reopen Hammerspoon after enabling)
+2. **Microphone** — required for capturing your voice (macOS also prompts on first use)
+
+Run `./doctor.sh` afterwards to verify everything is ready.
+
+## Usage
+
+See [docs/USAGE.md](docs/USAGE.md) for full details.
+
+1. Move your cursor to the screen edge -> click **Record** (top) or **Audio** (bottom).
+2. Click again to stop -> wait for the green checkmark & notification.
+3. Press **`Cmd + V`** wherever you want to attach the file.
+
+### Tips for clean meeting recordings
+- Use **wired headphones**, or set **output = headphones / input = Mac built-in mic** for the cleanest separation.
+- Using speakers can cause the other person's voice to bleed into your microphone (echo).
+- Using a Bluetooth headset's built-in mic can drop Bluetooth audio into low-quality HFP mode.
 
 ## Configuration
-`config.json` (created by `install.sh` from `config.example.json`; it is git-ignored):
+
+`config.json` (created by `install.sh` from `config.example.json`; git-ignored):
+
 ```json
 {
   "recordings_dir": "~/Movies/WorkRecorder",
-  "whisper_model": "small",
-  "language": "",
+  "max_size_mb": 4.5,
+  "audio_max_size_mb": 9.5,
+  "audio_bitrate_kbps": 16,
+  "default_voice": false,
+  "show_clicks": true,
   "ui_language": "auto"
 }
 ```
+
 | Key | Meaning |
 |---|---|
-| `recordings_dir` | Where recordings are stored. |
-| `whisper_model` | faster-whisper model: `tiny`, `base`, `small`, `medium`, `large-v3`... |
-| `language` | Speech language code (`en`, `ja`...). Empty = auto-detect. |
-| `ui_language` | `ja`, `en`, or `auto` (follow macOS). |
+| `recordings_dir` | Folder where recordings are saved |
+| `max_size_mb` | Target size limit for screen recordings in MB (default `4.5`, under 5MB) |
+| `audio_max_size_mb` | Target size limit per audio MP3 in MB (default `9.5`; auto-splits if exceeded) |
+| `audio_bitrate_kbps` | Audio MP3 bitrate in kbps (default `16`, fits ~80 min under 10MB) |
+| `default_voice` | Set `true` to include mic by default on screen recording (`option` for silent) |
+| `show_clicks` | Highlight mouse clicks during screen recording |
+| `ui_language` | `en`, `ja`, or `auto` (follow macOS) |
 
-After editing `config.json`, reload Hammerspoon (menu bar icon > Reload Config).
+Reload Hammerspoon (`Reload Config` from the menu bar icon) after editing `config.json`.
 
 ## Uninstall
-`./uninstall.sh` removes the Hammerspoon lines and the installed skill. **Your recordings are not deleted.** Hammerspoon and ffmpeg stay (remove with `brew uninstall --cask hammerspoon`, `brew uninstall ffmpeg`).
+
+```bash
+./uninstall.sh
+```
+
+Removes only the Hammerspoon lines added by Work Recorder. **Your saved recordings are never deleted.**
 
 ## How it works
+
 | Part | Role |
 |---|---|
-| `hammerspoon/recorder.lua` | The edge notch, drag & snap, start/stop, logging of the front app / window / Chrome URL every 2s |
-| `scripts/rec-run.sh` | Keeps macOS `screencapture -v` alive until told to stop; records your voice separately with ffmpeg |
-| `scripts/ingest.sh` | After stopping: shrinks the video, merges voice, calls prep |
-| `scripts/prep.py` | Makes timestamped contact sheets, transcript and `MANIFEST.md` (the entry point for the AI) |
-| `scripts/rec.py` | Recording ledger (pending / consulting / done / skipped) |
-| `skill/SKILL.md` | How an AI turns a recording into a skill (installed for Claude Code and Codex) |
+| `hammerspoon/recorder.lua` | 2-button side-notch UI, drag & snap, start/stop, automatic clipboard copy & notifications |
+| `scripts/rec-run.sh` | Runs macOS `screencapture -v` for screen recording |
+| `scripts/ingest.sh` | Compresses recordings to lightweight MP4 under 5MB |
+| `native/AudioCapture.swift` | macOS 15 `ScreenCaptureKit` dual-track audio recorder (incremental PCM flush prevents data loss on crash) |
+| `scripts/audio-run.sh` | Auto-builds `AudioCapture.swift` and launches capture |
+| `scripts/ingest-audio.sh` | Independently normalizes mic & system audio (`loudnorm`), mixes with limiter, encodes 16kbps MP3, and auto-splits if over limit |
 
-One recording folder contains `recording.mp4`, `events.jsonl` (app / window / URL timeline), `prep/` (`MANIFEST.md`, `sheets/`, `frames/`, `transcript.txt`) and `meta.json`.
+## iOS Companion (`ios/`: ClipRec)
+
+An Xcode project (`ios/ClipRec.xcodeproj`) for lightweight under-5MB iPhone screen recordings is also included. To build it for your own device, open it in Xcode and set your own **Development Team**, **Bundle Identifier**, and **App Group ID** under Signing & Capabilities (generic placeholder IDs `com.example.cliprec` are used in this repo).
 
 ## Privacy
-- The whole screen is recorded, so passwords or personal data may appear. **Recordings stay on your Mac**: no network calls are made by this tool, and transcription runs locally. The first transcription downloads the speech model from Hugging Face (a one-time download of the model only).
-- If you hand a recording to a cloud AI (Claude Code, Codex...), the frames and text it reads are sent to that service by that tool. Record accordingly.
-- Window titles and Chrome page URLs are logged into `events.jsonl` while recording (macOS may ask for Accessibility permission for titles).
 
-## Notes
-- With an external display placed to the side, the mouse can fly past that edge. Dock the notch on the edge that has no neighbor display.
-- macOS `screencapture -g` (recording with sound) can produce a broken video, so the voice is recorded separately and merged afterwards.
-- `meta.json` stores the status as Japanese words (`未相談` = pending, `相談中` = consulting, `スキル化済み` = done, `見送り` = skipped). `rec.py set <id> pending|consulting|done|skipped` accepts English.
+- All recording and compression happens locally on your Mac. This tool makes no network requests.
+- Once you paste a file into an external chat or AI service, that service receives it — be mindful of sensitive information on screen or in calls.
 
 ## Related
-- [AI Usage Notch](https://github.com/nick353/ai-usage-notch) — a matching edge notch that shows how much of your Claude, Codex, Gemini and OpenCode limits are left.
+
+- [AI Usage Notch](https://github.com/nick353/ai-usage-notch) — a matching edge notch showing remaining usage limits for Claude, Codex, Gemini, and OpenCode.
 
 ## License
+
 [MIT](LICENSE)

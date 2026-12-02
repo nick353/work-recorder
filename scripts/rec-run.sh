@@ -33,7 +33,7 @@ while kill -0 "$PID" 2>/dev/null; do
   # 起動の直後に押されると、screencapture が受け取る用意の前で文字を取りこぼし、止まらなかった
   # 止まるまで1秒ごとに送り直す
   if [ -f "$DIR/.stop" ] || [ $(( $(date +%s) - START )) -ge 10800 ]; then
-    if [ $(( SENT % 4 )) -eq 0 ]; then printf 'q' >&3; fi
+    if [ $(( SENT % 4 )) -eq 0 ]; then printf 'q' >&3 2>/dev/null || true; fi
     SENT=$((SENT + 1))
   fi
   sleep 0.25
