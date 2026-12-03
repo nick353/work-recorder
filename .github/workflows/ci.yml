@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-scripts:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: brew install ffmpeg
+      - name: Syntax & unit tests
+        run: |
+          python3 -m py_compile scripts/i18n.py scripts/rec.py scripts/prep.py tests/test_scripts.py
+          python3 -m unittest discover -s tests -v
+
+  build-macos-app:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Universal macOS App + AudioCapture
+        run: SKIP_DMG=1 bash scripts/build-app.sh 1.0.0
+      - name: Verify Universal Binaries
+        run: |
+          lipo -info "dist/Work Recorder.app/Contents/MacOS/WorkRecorder" | grep -q "arm64"
+          lipo -info "dist/Work Recorder.app/Contents/MacOS/WorkRecorder" | grep -q "x86_64"
+          lipo -info "dist/Work Recorder.app/Contents/Resources/bin/audio-capture" | grep -q "arm64"
+          lipo -info "dist/Work Recorder.app/Contents/Resources/bin/audio-capture" | grep -q "x86_64"

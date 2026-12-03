@@ -13,10 +13,10 @@ done
 
 PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 BASE="$(cd "$(dirname "$0")/.." && pwd)"
-BIN="$BASE/bin/audio-capture"
+BIN="${WORKREC_AUDIO_BIN:-$BASE/bin/audio-capture}"
 SRC="$BASE/native/AudioCapture.swift"
 
-if [ ! -x "$BIN" ] || [ "$SRC" -nt "$BIN" ]; then
+if [ ! -x "$BIN" ] || { [ -f "$SRC" ] && [ "$SRC" -nt "$BIN" ]; }; then
   SWIFTC="$(command -v swiftc || echo /usr/bin/swiftc)"
   if [ ! -x "$SWIFTC" ]; then
     echo "swiftc が見つかりません（xcode-select --install で入れてください）" >&2
