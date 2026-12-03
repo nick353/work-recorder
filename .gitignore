@@ -6,6 +6,7 @@ ios/ExportOptions.plist
 __pycache__/
 *.mov
 *.mp4
+!docs/demo.mp4
 *.m4a
 *.mp3
 .DS_Store

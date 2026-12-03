@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import ServiceManagement
 
 // MARK: - Config & Preferences
 
@@ -397,6 +398,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupStatusItem()
         setupPanel()
         setupTimers()
+        checkForUpdates(silent: true)
     }
 
     private func ensureConfig() {
@@ -442,6 +444,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if FileManager.default.isExecutableFile(atPath: p) { return p }
         }
         return nil
+    }
+
+    private func bundledVideoShrinkerBin() -> String? {
+        if let res = Bundle.main.resourcePath {
+            let p = (res as NSString).appendingPathComponent("bin/video-shrinker")
+            if FileManager.default.isExecutableFile(atPath: p) { return p }
+        }
+        let dev = (FileManager.default.currentDirectoryPath as NSString).appendingPathComponent("bin/video-shrinker")
+        if FileManager.default.isExecutableFile(atPath: dev) { return dev }
+        return nil
+    }
+
+    private func bundledMcpServerScript() -> String {
+        if let res = Bundle.main.resourcePath {
+            let p = (res as NSString).appendingPathComponent("mcp/work_recorder_mcp.py")
+            if FileManager.default.fileExists(atPath: p) { return p }
+        }
+        return "/Applications/Work Recorder.app/Contents/Resources/mcp/work_recorder_mcp.py"
     }
 
     private func findFfmpeg() -> String? {
@@ -657,13 +677,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Actions
 
-    private func ensureFfmpegAlert() -> Bool {
+    private func ensureEncoderReady(forAudio: Bool) -> Bool {
         if findFfmpeg() != nil { return true }
+        if !forAudio && bundledVideoShrinkerBin() != nil { return true }
+        if forAudio && FileManager.default.isExecutableFile(atPath: "/usr/bin/afconvert") { return true }
         let alert = NSAlert()
-        alert.messageText = L("ffmpeg が見つかりません", "ffmpeg is required")
+        alert.messageText = L("圧縮エンジンが見つかりません", "Compression helper not found")
         alert.informativeText = L(
-            "録画・録音の軽量化には ffmpeg が必要です。ターミナルで `brew install ffmpeg` を実行してください。",
-            "Work Recorder uses ffmpeg to compress MP4/MP3 files under 5MB/10MB. Install it with: brew install ffmpeg"
+            "内蔵圧縮ツールまたは ffmpeg が見つかりませんでした。brew install ffmpeg で導入できます。",
+            "Neither the bundled compressor nor ffmpeg was found. Install with: brew install ffmpeg"
         )
         alert.addButton(withTitle: L("コマンドをコピー", "Copy brew command"))
         alert.addButton(withTitle: L("閉じる", "Close"))
@@ -687,7 +709,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             notify(title: L("録音中です", "Audio recording is active"), body: L("先に録音を止めてください", "Stop audio recording first"))
             return
         }
-        guard ensureFfmpegAlert() else { return }
+        guard ensureEncoderReady(forAudio: false) else { return }
         loadConfig()
         let defVoice = config.default_voice ?? false
         let voice = modifiers.contains(.option) ? !defVoice : defVoice
@@ -707,7 +729,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             notify(title: L("画面録画中です", "Screen recording is active"), body: L("先に画面録画を止めてください", "Stop screen recording first"))
             return
         }
-        guard ensureFfmpegAlert() else { return }
+        guard ensureEncoderReady(forAudio: true) else { return }
         loadConfig()
         startAudioRecording()
     }
@@ -801,6 +823,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             proc.arguments = args
             var env = ProcessInfo.processInfo.environment
             env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:" + (env["PATH"] ?? "")
+            if let shrinker = self?.bundledVideoShrinkerBin() {
+                env["WORKREC_VIDEO_SHRINKER"] = shrinker
+            }
             proc.environment = env
 
             let pipe = Pipe()
@@ -904,6 +929,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             proc.arguments = [ingestAudio, tmpDir.path, outBase.path, "--max-mb", String(format: "%.2f", maxMb), "--bitrate", "\(kbps)"]
             var env = ProcessInfo.processInfo.environment
             env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:" + (env["PATH"] ?? "")
+            if let shrinker = self?.bundledVideoShrinkerBin() {
+                env["WORKREC_VIDEO_SHRINKER"] = shrinker
+            }
             proc.environment = env
 
             let pipe = Pipe()
@@ -995,7 +1023,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             cp.target = self
             cp.representedObject = last
             menu.addItem(cp)
+
+            let skillPrompt = NSMenuItem(title: L("Claude / Cursor スキル化プロンプトをコピー", "Copy as AI Skill Prompt (SKILL.md)"), action: #selector(menuCopySkillPrompt), keyEquivalent: "s")
+            skillPrompt.target = self
+            skillPrompt.representedObject = last
+            menu.addItem(skillPrompt)
         }
+
+        menu.addItem(.separator())
+        let mcpItem = NSMenuItem(title: L("MCP サーバー設定をコピー (Claude / Cursor)", "Copy MCP Config (Claude Code / Cursor)"), action: #selector(copyMcpConfig), keyEquivalent: "m")
+        mcpItem.target = self
+        menu.addItem(mcpItem)
+
+        let permItem = NSMenuItem(title: L("権限と初期設定ガイド...", "Permissions & Quick Setup..."), action: #selector(openPermissionsGuide), keyEquivalent: "")
+        permItem.target = self
+        menu.addItem(permItem)
 
         menu.addItem(.separator())
         let folderItem = NSMenuItem(title: L("保存フォルダを開く", "Open Recordings Folder"), action: #selector(openRecordingsFolder), keyEquivalent: "o")
@@ -1012,9 +1054,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         barItem.state = prefs.showMenuBarIcon ? .on : .off
         menu.addItem(barItem)
 
+        let loginItem = NSMenuItem(title: L("ログイン時に自動起動", "Launch at Login"), action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
+        loginItem.target = self
+        loginItem.state = (SMAppService.mainApp.status == .enabled) ? .on : .off
+        menu.addItem(loginItem)
+
         let cfgItem = NSMenuItem(title: L("設定ファイルを開く (config.json)", "Open config.json"), action: #selector(openConfig), keyEquivalent: ",")
         cfgItem.target = self
         menu.addItem(cfgItem)
+
+        let updItem = NSMenuItem(title: L("アップデートを確認...", "Check for Updates..."), action: #selector(menuCheckUpdates), keyEquivalent: "")
+        updItem.target = self
+        menu.addItem(updItem)
 
         menu.addItem(.separator())
         let quitItem = NSMenuItem(title: L("Work Recorder を終了", "Quit Work Recorder"), action: #selector(quitApp), keyEquivalent: "q")
@@ -1037,6 +1088,118 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             copyFileToClipboard(path: p)
             notify(title: L("再コピーしました", "Copied again"), body: URL(fileURLWithPath: p).lastPathComponent)
         }
+    }
+    @objc private func menuCopySkillPrompt(_ sender: NSMenuItem) {
+        guard let p = sender.representedObject as? String else { return }
+        let prompt = L(
+            "以下の画面録画を見て、この手作業を再利用可能な SKILL.md（Claude Code / Cursor 用）にまとめてください。必要なら extract_keyframes ツールを使って画面遷移を確認してください。\n\n録画ファイル: \(p)",
+            "Inspect this Work Recorder screen capture and turn the workflow into a reusable SKILL.md (for Claude Code / Cursor). Use extract_keyframes if helpful to verify exact UI steps.\n\nRecording: \(p)"
+        )
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(prompt, forType: .string)
+        notify(title: L("スキル化プロンプトをコピーしました", "AI Skill prompt copied"), body: L("Claude Code や Cursor に Cmd+V で貼り付けてください", "Paste into Claude Code or Cursor with Cmd+V"))
+    }
+    @objc private func copyMcpConfig() {
+        let script = bundledMcpServerScript()
+        let json = """
+        {
+          "mcpServers": {
+            "work-recorder": {
+              "command": "python3",
+              "args": ["\(script)"]
+            }
+          }
+        }
+        """
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(json, forType: .string)
+        notify(title: L("MCP 設定をコピーしました", "MCP config copied"), body: L("Claude Code / Cursor の MCP 設定へ貼り付けてください", "Paste into Claude Code or Cursor MCP settings"))
+    }
+    @objc private func openPermissionsGuide() {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = L("Work Recorder の初期設定", "Work Recorder Quick Setup")
+        let hasFfmpeg = findFfmpeg() != nil
+        let encNote = hasFfmpeg
+            ? L("圧縮エンジン: ffmpeg 検出済み", "Compressor: ffmpeg detected")
+            : L("圧縮エンジン: macOS 内蔵ゼロ依存エンジン使用中（ffmpeg不要）", "Compressor: Built-in zero-dependency macOS engine active")
+        alert.informativeText = L(
+            "1. 画面収録（Screen Recording）で Work Recorder を許可してください。\n2. 会議録音・音声付き録画を使う場合はマイク（Microphone）も許可してください。\n\n\(encNote)",
+            "1. Enable Work Recorder in System Settings > Privacy & Security > Screen Recording.\n2. Enable Microphone for meeting audio or narrated captures.\n\n\(encNote)"
+        )
+        alert.addButton(withTitle: L("画面収録の設定を開く", "Open Screen Recording Settings"))
+        alert.addButton(withTitle: L("マイクの設定を開く", "Open Microphone Settings"))
+        alert.addButton(withTitle: L("閉じる", "Close"))
+        let res = alert.runModal()
+        if res == .alertFirstButtonReturn {
+            if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+                NSWorkspace.shared.open(u)
+            }
+        } else if res == .alertSecondButtonReturn {
+            if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
+                NSWorkspace.shared.open(u)
+            }
+        }
+    }
+    @objc private func toggleLaunchAtLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled {
+                try SMAppService.mainApp.unregister()
+                notify(title: L("自動起動をオフにしました", "Launch at Login disabled"), body: "Work Recorder")
+            } else {
+                try SMAppService.mainApp.register()
+                notify(title: L("ログイン時の自動起動をオンにしました", "Launch at Login enabled"), body: "Work Recorder")
+            }
+        } catch {
+            notify(title: L("自動起動の切替に失敗しました", "Could not update Launch at Login"), body: error.localizedDescription)
+        }
+    }
+    @objc private func menuCheckUpdates() {
+        checkForUpdates(silent: false)
+    }
+    private func checkForUpdates(silent: Bool) {
+        let current = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.1.0"
+        if silent {
+            let last = UserDefaults.standard.double(forKey: "workrec.lastUpdateCheck")
+            if Date().timeIntervalSince1970 - last < 86400 { return }
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "workrec.lastUpdateCheck")
+        }
+        guard let url = URL(string: "https://api.github.com/repos/nick353/work-recorder/releases/latest") else { return }
+        var req = URLRequest(url: url)
+        req.setValue("WorkRecorder/\(current)", forHTTPHeaderField: "User-Agent")
+        URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
+            guard let self = self, let data = data,
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let tag = obj["tag_name"] as? String else {
+                if !silent {
+                    DispatchQueue.main.async {
+                        self?.notify(title: L("アップデート確認に失敗しました", "Update check failed"), body: L("ネットワーク接続を確認してください", "Check your internet connection"))
+                    }
+                }
+                return
+            }
+            let latest = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+            let htmlUrl = (obj["html_url"] as? String) ?? "https://github.com/nick353/work-recorder/releases/latest"
+            DispatchQueue.main.async {
+                if latest.compare(current, options: .numeric) == .orderedDescending {
+                    if silent {
+                        self.notify(title: L("Work Recorder v\(latest) が公開されました", "Work Recorder v\(latest) is available"), body: L("メニューからアップデートを確認できます", "Open menu > Check for Updates to download"))
+                    } else {
+                        NSApp.activate(ignoringOtherApps: true)
+                        let a = NSAlert()
+                        a.messageText = L("新しいバージョン v\(latest) が利用可能です", "New version v\(latest) available")
+                        a.informativeText = L("現在: v\(current) → 最新: v\(latest)\nbrew upgrade --cask work-recorder またはリリースページから更新できます。", "Current: v\(current) → Latest: v\(latest)\nUpdate via brew upgrade --cask work-recorder or GitHub Releases.")
+                        a.addButton(withTitle: L("リリースを開く", "Open Release Page"))
+                        a.addButton(withTitle: L("閉じる", "Close"))
+                        if a.runModal() == .alertFirstButtonReturn, let u = URL(string: htmlUrl) {
+                            NSWorkspace.shared.open(u)
+                        }
+                    }
+                } else if !silent {
+                    self.notify(title: L("最新バージョンです (v\(current))", "You're up to date (v\(current))"), body: "Work Recorder")
+                }
+            }
+        }.resume()
     }
     @objc private func openRecordingsFolder() {
         try? FileManager.default.createDirectory(at: recordingsDir, withIntermediateDirectories: true)

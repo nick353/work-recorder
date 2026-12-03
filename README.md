@@ -2,16 +2,17 @@
 
 # Work Recorder
 
-**No BlackHole. One click. Under 5MB video & under 10MB dual-track meeting audio — automatically copied straight to `Cmd+V`.**
+**Record your screen once. Turn it into an AI Skill — zero dependencies, under 5 MB MP4, instant `Cmd+V`, and a built-in MCP server for Claude Code & Cursor.**
 
-*A 6px macOS screen-edge notch for instant screen clips and crystal-clear mic + system audio meeting recordings. 100% local.*
+*A 6px macOS screen-edge notch for instant `<5MB` screen clips, dual-track meeting audio without BlackHole, and AI workflow automation. 100% local.*
 
+[![Website](https://img.shields.io/badge/Website-nick353.github.io-black?logo=githubpages)](https://nick353.github.io/work-recorder/)
 [![CI](https://github.com/nick353/work-recorder/actions/workflows/ci.yml/badge.svg)](https://github.com/nick353/work-recorder/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/nick353/work-recorder?label=download&color=brightgreen)](https://github.com/nick353/work-recorder/releases/latest)
 [![macOS](https://img.shields.io/badge/macOS-13%2B%20%7C%20Audio%2015%2B-black?logo=apple)](https://github.com/nick353/work-recorder/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[English](README.md) | [日本語](README.ja.md)
+[Website](https://nick353.github.io/work-recorder/) | [English](README.md) | [日本語](README.ja.md)
 
 <br />
 
@@ -31,6 +32,8 @@ Stop fighting virtual audio drivers, 80MB `.mov` files rejected by Slack/GitHub,
 | **Auto-compress for chat & AI** | **<5MB MP4 & <10MB MP3 (80 min)** | Huge `.mov` files | Huge `.mkv/.mp4` | Cloud link only |
 | **Paste directly with `Cmd+V`** | **Automatic on stop** | Manual Finder drag | Manual Finder drag | Copy link |
 | **100% Local & Free** | **Yes (zero network calls)** | Yes | Yes | Uploads to cloud |
+| **Built-in MCP server & `SKILL.md` generator** | **Yes (5 zero-dep MCP tools)** | No | No | No |
+| **Zero external dependencies** | **Yes (native AVFoundation + `afconvert`)** | Yes | Heavy install | Electron/Browser |
 | **Access speed** | **6px edge notch (1 click)** | Open app + configure | Open heavy studio UI | Menu bar / browser |
 
 ---
@@ -54,24 +57,46 @@ Move your cursor to the screen edge and two buttons slide out:
 
 ## Install
 
-### Option 1: Standalone Mac App (Recommended — No Hammerspoon or Xcode Needed)
+### Option 1: Standalone Mac App (Recommended — Zero Dependencies)
 
-**Requires:** `ffmpeg` (`brew install ffmpeg`)
+Work Recorder v1.1+ bundles its own Universal Binary `video-shrinker` (`AVFoundation`), `audio-capture` (`ScreenCaptureKit`), and macOS built-in `afconvert` fallback — **no Homebrew, no `ffmpeg`, no Hammerspoon, and no Xcode required**. (If `ffmpeg` is installed, it is used automatically for maximum compression efficiency.)
 
 **Via Homebrew:**
 
 ```bash
-brew install ffmpeg
 brew install --cask nick353/tap/work-recorder
 ```
 
 **Or download the `.dmg`:**
-1. Install `ffmpeg` if you don't have it: `brew install ffmpeg`
-2. Grab **`Work-Recorder-1.0.0-universal.dmg`** from [GitHub Releases](https://github.com/nick353/work-recorder/releases/latest) (includes pre-compiled Universal Binary `audio-capture`).
-3. Drag **Work Recorder.app** into **Applications** and open it.
-4. Allow **Screen & System Audio Recording** and **Microphone** in **System Settings → Privacy & Security**.
+1. Grab **`Work-Recorder-1.1.0-universal.dmg`** from [GitHub Releases](https://github.com/nick353/work-recorder/releases/latest).
+2. Drag **Work Recorder.app** into **Applications** and open it.
+3. Click **Permissions & Quick Setup...** in the menu to grant **Screen & System Audio Recording** and **Microphone**.
 
 > **Note on unsigned open-source macOS apps:** On first launch, if macOS says the app cannot be verified, run `xattr -cr "/Applications/Work Recorder.app"` once (or Right-click → Open).
+
+---
+
+## Built-in MCP Server (Turn Any Recording into a Claude Code / Cursor Skill)
+
+Right-click the screen-edge tab → **Copy MCP Config (Claude Code / Cursor)**, or add this to your MCP settings:
+
+```json
+{
+  "mcpServers": {
+    "work-recorder": {
+      "command": "python3",
+      "args": ["/Applications/Work Recorder.app/Contents/Resources/mcp/work_recorder_mcp.py"]
+    }
+  }
+}
+```
+
+**5 zero-dependency MCP tools included:**
+- `list_recordings` — Browse recent `<5MB` videos and `<10MB` meeting audio captures.
+- `get_latest_recording` — Grab your latest capture with metadata and next-step guidance.
+- `extract_keyframes` — Extract evenly spaced JPEG keyframes (`AVFoundation` or `ffmpeg`) so any AI agent can inspect UI steps frame by frame.
+- `generate_skill_draft` — Output a ready-to-save `SKILL.md` for Claude Code, Cursor, or Codex.
+- `generate_bug_report` — Format a concise GitHub Issue / Slack bug report referencing your capture.
 
 ### Option 2: Hammerspoon Script (Power Users)
 

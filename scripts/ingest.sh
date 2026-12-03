@@ -34,6 +34,32 @@ if [ ! -s "$RAW" ]; then
   exit 1
 fi
 
+# Zero-dependency fallback: if ffmpeg is not installed (or WORKREC_FORCE_NATIVE=1),
+# use the bundled native macOS AVFoundation video-shrinker binary.
+SHRINKER="${WORKREC_VIDEO_SHRINKER:-$BASE/bin/video-shrinker}"
+if { ! command -v ffmpeg >/dev/null 2>&1 || [ "${WORKREC_FORCE_NATIVE:-0}" = "1" ]; } && [ -x "$SHRINKER" ]; then
+  log "ffmpeg 未検出のため内蔵 video-shrinker を使用: $SHRINKER"
+  mkdir -p "$OUT_DIR"
+  NATIVE_ARGS=(compress "$RAW" "$OUT_MP4" --max-mb "$MAX_MB")
+  if [ "$VOICE" = 1 ] && [ -s "$TMP_DIR/voice.m4a" ]; then
+    NATIVE_ARGS+=(--audio "$TMP_DIR/voice.m4a")
+  fi
+  if NATIVE_OUT=$("$SHRINKER" "${NATIVE_ARGS[@]}" 2>>"$LOG"); then
+    rm -rf "$TMP_DIR"
+    log "内蔵圧縮完了: $NATIVE_OUT"
+    printf '%s\n' "$NATIVE_OUT"
+    exit 0
+  fi
+  log "内蔵 video-shrinker に失敗"
+  echo "動画の軽量化に失敗しました（詳細: $LOG）" >&2
+  exit 1
+fi
+
+if ! command -v ffmpeg >/dev/null 2>&1; then
+  echo "ffmpeg または内蔵 video-shrinker が見つかりませんでした" >&2
+  exit 1
+fi
+
 # 録画の長さ（秒）を取得
 VD=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RAW" 2>>"$LOG" | head -n 1)
 VD=${VD:-0}

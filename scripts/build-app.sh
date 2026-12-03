@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${1:-1.0.0}"
+VERSION="${1:-1.1.0}"
 APP_NAME="Work Recorder"
 BIN_NAME="WorkRecorder"
 BUNDLE_ID="com.nick353.work-recorder"
@@ -21,14 +21,27 @@ echo "==> Compiling WorkRecorder Universal Binary (arm64 + x86_64)..."
 swiftc -O -parse-as-library \
   -target arm64-apple-macosx13.0 \
   "$ROOT/macos/WorkRecorderApp.swift" \
-  -framework AppKit -framework Foundation \
+  -framework AppKit -framework Foundation -framework ServiceManagement \
   -o "$BUILD_DIR/${BIN_NAME}-arm64"
 
 swiftc -O -parse-as-library \
   -target x86_64-apple-macosx13.0 \
   "$ROOT/macos/WorkRecorderApp.swift" \
-  -framework AppKit -framework Foundation \
+  -framework AppKit -framework Foundation -framework ServiceManagement \
   -o "$BUILD_DIR/${BIN_NAME}-x86_64"
+
+echo "==> Compiling VideoShrinker Universal Binary (AVFoundation zero-dependency)..."
+swiftc -O -parse-as-library \
+  -target arm64-apple-macosx13.0 \
+  "$ROOT/native/VideoShrinker.swift" \
+  -framework AVFoundation -framework CoreMedia -framework CoreGraphics -framework ImageIO -framework UniformTypeIdentifiers -framework Foundation \
+  -o "$BUILD_DIR/video-shrinker-arm64"
+
+swiftc -O -parse-as-library \
+  -target x86_64-apple-macosx13.0 \
+  "$ROOT/native/VideoShrinker.swift" \
+  -framework AVFoundation -framework CoreMedia -framework CoreGraphics -framework ImageIO -framework UniformTypeIdentifiers -framework Foundation \
+  -o "$BUILD_DIR/video-shrinker-x86_64"
 
 echo "==> Compiling AudioCapture Universal Binary (macOS 15 ScreenCaptureKit)..."
 swiftc -O -parse-as-library \
@@ -43,7 +56,7 @@ swiftc -O -parse-as-library \
   -framework ScreenCaptureKit -framework AVFoundation -framework CoreMedia \
   -o "$BUILD_DIR/audio-capture-x86_64"
 
-mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources/scripts" "$APP_BUNDLE/Contents/Resources/bin"
+mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources/scripts" "$APP_BUNDLE/Contents/Resources/bin" "$APP_BUNDLE/Contents/Resources/mcp"
 lipo -create \
   "$BUILD_DIR/${BIN_NAME}-arm64" \
   "$BUILD_DIR/${BIN_NAME}-x86_64" \
@@ -51,16 +64,24 @@ lipo -create \
 chmod +x "$APP_BUNDLE/Contents/MacOS/${BIN_NAME}"
 
 lipo -create \
+  "$BUILD_DIR/video-shrinker-arm64" \
+  "$BUILD_DIR/video-shrinker-x86_64" \
+  -output "$APP_BUNDLE/Contents/Resources/bin/video-shrinker"
+chmod +x "$APP_BUNDLE/Contents/Resources/bin/video-shrinker"
+
+lipo -create \
   "$BUILD_DIR/audio-capture-arm64" \
   "$BUILD_DIR/audio-capture-x86_64" \
   -output "$APP_BUNDLE/Contents/Resources/bin/audio-capture"
 chmod +x "$APP_BUNDLE/Contents/Resources/bin/audio-capture"
 
-echo "==> Bundling recording & compression scripts..."
+echo "==> Bundling recording, compression, and MCP server scripts..."
 for s in rec-run.sh ingest.sh audio-run.sh ingest-audio.sh; do
   cp "$ROOT/scripts/$s" "$APP_BUNDLE/Contents/Resources/scripts/$s"
   chmod +x "$APP_BUNDLE/Contents/Resources/scripts/$s"
 done
+cp "$ROOT/mcp/work_recorder_mcp.py" "$APP_BUNDLE/Contents/Resources/mcp/work_recorder_mcp.py"
+chmod +x "$APP_BUNDLE/Contents/Resources/mcp/work_recorder_mcp.py"
 cp "$ROOT/config.example.json" "$APP_BUNDLE/Contents/Resources/config.example.json"
 
 echo "==> Generating app icon..."
@@ -142,8 +163,15 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
 </plist>
 EOF
 
-echo "==> Ad-hoc code signing..."
-codesign --force --deep --sign - "$APP_BUNDLE"
+if [ -n "${DEVELOPER_ID_IDENTITY:-}" ]; then
+  echo "==> Signing with Developer ID (Hardened Runtime)..."
+  codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID_IDENTITY" "$APP_BUNDLE/Contents/Resources/bin/video-shrinker"
+  codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID_IDENTITY" "$APP_BUNDLE/Contents/Resources/bin/audio-capture"
+  codesign --force --deep --options runtime --timestamp --sign "$DEVELOPER_ID_IDENTITY" "$APP_BUNDLE"
+else
+  echo "==> Ad-hoc code signing (set DEVELOPER_ID_IDENTITY to sign & notarize)..."
+  codesign --force --deep --sign - "$APP_BUNDLE"
+fi
 
 if [ "${SKIP_DMG:-0}" != "1" ]; then
   echo "==> Creating DMG..."
@@ -153,6 +181,14 @@ if [ "${SKIP_DMG:-0}" != "1" ]; then
   cp -R "$APP_BUNDLE" "$STAGE/"
   ln -s /Applications "$STAGE/Applications"
   hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG_PATH" >/dev/null
+  if [ -n "${DEVELOPER_ID_IDENTITY:-}" ]; then
+    codesign --force --timestamp --sign "$DEVELOPER_ID_IDENTITY" "$DMG_PATH"
+    if [ -n "${NOTARY_PROFILE:-}" ]; then
+      echo "==> Submitting DMG for Apple notarization (profile: $NOTARY_PROFILE)..."
+      xcrun notarytool submit "$DMG_PATH" --keychain-profile "$NOTARY_PROFILE" --wait
+      xcrun stapler staple "$DMG_PATH"
+    fi
+  fi
   shasum -a 256 "$DMG_PATH" > "$DMG_PATH.sha256"
   echo "==> Built: $DMG_PATH"
   cat "$DMG_PATH.sha256"
@@ -160,4 +196,5 @@ fi
 
 echo "==> App bundle ready: $APP_BUNDLE"
 lipo -info "$APP_BUNDLE/Contents/MacOS/${BIN_NAME}"
+lipo -info "$APP_BUNDLE/Contents/Resources/bin/video-shrinker"
 lipo -info "$APP_BUNDLE/Contents/Resources/bin/audio-capture"

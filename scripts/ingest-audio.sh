@@ -52,6 +52,66 @@ if [ -f "$TMP_DIR/capture_meta.json" ]; then
 fi
 log "トラック状況: has_sys=$HAS_SYS(peak=$SYS_PEAK) has_mic=$HAS_MIC(peak=$MIC_PEAK)"
 
+# Zero-dependency fallback: if ffmpeg is not installed (or WORKREC_FORCE_NATIVE=1),
+# mix raw PCM tracks with Python stdlib and encode AAC (.m4a) via macOS built-in afconvert.
+if { ! command -v ffmpeg >/dev/null 2>&1 || [ "${WORKREC_FORCE_NATIVE:-0}" = "1" ]; } && command -v afconvert >/dev/null 2>&1; then
+  log "ffmpeg 未検出のため Python + macOS afconvert でゼロ依存変換を実行"
+  MIX_WAV="$TMP_DIR/mix.wav"
+  DUR=$("$PYBIN" - "$SYS" "$MIC" "$HAS_SYS" "$HAS_MIC" "$MIX_WAV" <<'PYEOF'
+import array, math, sys, wave
+
+sys_p, mic_p, has_sys, has_mic, out_wav = sys.argv[1], sys.argv[2], sys.argv[3] == "1", sys.argv[4] == "1", sys.argv[5]
+
+def load_pcm(path):
+    a = array.array("h")
+    with open(path, "rb") as f:
+        data = f.read()
+    a.frombytes(data[: (len(data) // 2) * 2])
+    if sys.byteorder != "little":
+        a.byteswap()
+    peak = max((abs(x) for x in a), default=0)
+    if peak > 0:
+        gain = min(4.0, 22000.0 / peak)
+        return [x * gain for x in a]
+    return [0.0] * len(a)
+
+s = load_pcm(sys_p) if has_sys else []
+m = load_pcm(mic_p) if has_mic else []
+n = max(len(s), len(m))
+out = array.array("h")
+for i in range(n):
+    v = (s[i] if i < len(s) else 0.0) + (m[i] if i < len(m) else 0.0)
+    # Soft limiter
+    if abs(v) > 28000.0:
+        v = math.copysign(28000.0 + (abs(v) - 28000.0) * 0.25, v)
+    v = max(-32767, min(32767, int(v)))
+    out.append(v)
+
+if sys.byteorder != "little":
+    out.byteswap()
+with wave.open(out_wav, "wb") as wf:
+    wf.setnchannels(1)
+    wf.setsampwidth(2)
+    wf.setframerate(48000)
+    wf.writeframes(out.tobytes())
+print(max(1, int(round(n / 48000.0))))
+PYEOF
+  )
+  mkdir -p "$OUT_DIR"
+  FINAL_M4A="${OUT_BASE}.m4a"
+  AAC_BPS=$((BITRATE * 1000))
+  [ "$AAC_BPS" -lt 24000 ] && AAC_BPS=24000
+  if afconvert -f m4af -d aac -c 1 -b "$AAC_BPS" "$MIX_WAV" "$FINAL_M4A" 2>>"$LOG"; then
+    BYTES=$(stat -f%z "$FINAL_M4A" 2>/dev/null || echo 0)
+    rm -rf "$TMP_DIR"
+    log "内蔵音声変換完了: out=$FINAL_M4A bytes=$BYTES dur=${DUR}s"
+    printf 'OK\t%s\t%s\t%s\t1\n' "$FINAL_M4A" "$BYTES" "$DUR"
+    exit 0
+  fi
+  echo "音声の軽量化に失敗しました（詳細: $LOG）" >&2
+  exit 1
+fi
+
 # フィルター構築:
 # 自分と相手を別々に低域カット＋音量正規化（loudnormは静音部のファン音を持ち上げにくい）し、
 # 合算後にソフトリミッターで音割れを防ぐ。
