@@ -45,8 +45,8 @@ if { ! command -v ffmpeg >/dev/null 2>&1 || [ "${WORKREC_FORCE_NATIVE:-0}" = "1"
     NATIVE_ARGS+=(--audio "$TMP_DIR/voice.m4a")
   fi
   if NATIVE_OUT=$("$SHRINKER" "${NATIVE_ARGS[@]}" 2>>"$LOG"); then
-    rm -rf "$TMP_DIR"
     log "内蔵圧縮完了: $NATIVE_OUT"
+    rm -rf "$TMP_DIR"
     printf '%s\n' "$NATIVE_OUT"
     exit 0
   fi

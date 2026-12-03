@@ -29,11 +29,11 @@ Stop fighting virtual audio drivers, 80MB `.mov` files rejected by Slack/GitHub,
 | | Work Recorder | QuickTime + BlackHole | OBS Studio | Loom / Cloud Recorders |
 |---|---|---|---|---|
 | **Mic + System Audio (Zoom/Meet)** | **Built-in (ScreenCaptureKit, no driver)** | Complex Multi-Output setup | Manual routing | Requires subscription |
-| **Auto-compress for chat & AI** | **<5MB MP4 & <10MB MP3 (80 min)** | Huge `.mov` files | Huge `.mkv/.mp4` | Cloud link only |
+| **Auto-compress for chat & AI** | **<5MB MP4 & <10MB MP3/M4A (80 min)** | Huge `.mov` files | Huge `.mkv/.mp4` | Cloud link only |
 | **Paste directly with `Cmd+V`** | **Automatic on stop** | Manual Finder drag | Manual Finder drag | Copy link |
-| **100% Local & Free** | **Yes (zero network calls)** | Yes | Yes | Uploads to cloud |
-| **Built-in MCP server & `SKILL.md` generator** | **Yes (5 zero-dep MCP tools)** | No | No | No |
-| **Zero external dependencies** | **Yes (native AVFoundation + `afconvert`)** | Yes | Heavy install | Electron/Browser |
+| **100% Local & Free** | **Yes (zero network calls by default)** | Yes | Yes | Uploads to cloud |
+| **Built-in MCP server & `SKILL.md` generator** | **Yes (5 MCP tools w/ inline frames)** | No | No | No |
+| **Zero external dependencies** | **Yes (native Swift `AVFoundation` + `afconvert`)** | Yes | Heavy install | Electron/Browser |
 | **Access speed** | **6px edge notch (1 click)** | Open app + configure | Open heavy studio UI | Menu bar / browser |
 
 ---
@@ -43,15 +43,15 @@ Stop fighting virtual audio drivers, 80MB `.mov` files rejected by Slack/GitHub,
 Move your cursor to the screen edge and two buttons slide out:
 
 1. **Top — Record (Screen Video, under 5MB MP4)**
-   - Captures your screen and auto-compresses under **5MB** (default 4.5MB) — small enough for GitHub PRs, Slack, Discord, ChatGPT, and Claude.
-   - Silent by default; hold **`Option` + Click** to include your microphone.
+   - Captures your screen (the Work Recorder notch itself is automatically hidden from the capture via `NSWindow.SharingType.none`) and auto-compresses under **5MB** (default 4.5MB) — small enough for GitHub PRs, Slack, Discord, ChatGPT, and Claude.
+   - Silent by default; hold **`Option` + Click** to include your microphone (works natively even without `ffmpeg`).
    - Copies the finished `.mp4` straight to your clipboard → just press **`Cmd+V`**.
-2. **Bottom — Audio (Meeting & Interview, under 10MB MP3, macOS 15+)**
+2. **Bottom — Audio (Meeting & Interview, under 10MB MP3/M4A, macOS 15+)**
    - Captures **your microphone** and **system audio (Zoom / Meet / Teams / YouTube)** simultaneously on separate synchronized tracks via macOS `ScreenCaptureKit`.
-   - Independently normalizes both tracks (`loudnorm`) + soft limiter so both sides sound clear and balanced.
-   - Fits up to **~80 minutes in under 10MB** (16kbps MP3); longer calls automatically split losslessly into <10MB parts (`_part1.mp3`, `_part2.mp3`, ...).
+   - Independently normalizes both tracks + soft limiter so both sides sound clear and balanced.
+   - Fits up to **~80 minutes in under 10MB** (MP3 with `ffmpeg`, or native Swift streaming mixer + `afconvert` M4A without `ffmpeg`); longer calls automatically split into <10MB parts (`_part1`, `_part2`, ...).
    - Incremental raw PCM flushing prevents losing long meetings even if your Mac sleeps or crashes.
-   - Copies the `.mp3` straight to your clipboard → press **`Cmd+V`** into Claude, ChatGPT, Notion, or Whisper.
+   - Copies the finished file straight to your clipboard → press **`Cmd+V`** into Claude, ChatGPT, Notion, or Whisper.
 
 ---
 
@@ -59,7 +59,7 @@ Move your cursor to the screen edge and two buttons slide out:
 
 ### Option 1: Standalone Mac App (Recommended — Zero Dependencies)
 
-Work Recorder v1.1+ bundles its own Universal Binary `video-shrinker` (`AVFoundation`), `audio-capture` (`ScreenCaptureKit`), and macOS built-in `afconvert` fallback — **no Homebrew, no `ffmpeg`, no Hammerspoon, and no Xcode required**. (If `ffmpeg` is installed, it is used automatically for maximum compression efficiency.)
+Work Recorder v1.2+ bundles its own Universal Binary `video-shrinker` (`AVFoundation` video compression with adaptive FPS, native microphone capture, and fast streaming PCM audio mixer), `audio-capture` (`ScreenCaptureKit`), and macOS built-in `afconvert` — **no Homebrew, no `ffmpeg`, no Hammerspoon, and no Xcode required** for recording or compression. (If `ffmpeg` is installed, it is used automatically for MP3/x264; the optional MCP server uses Python 3 standard library.)
 
 **Via Homebrew:**
 
@@ -68,11 +68,12 @@ brew install --cask nick353/tap/work-recorder
 ```
 
 **Or download the `.dmg`:**
-1. Grab **`Work-Recorder-1.1.0-universal.dmg`** from [GitHub Releases](https://github.com/nick353/work-recorder/releases/latest).
+1. Grab **`Work-Recorder-1.2.0-universal.dmg`** from [GitHub Releases](https://github.com/nick353/work-recorder/releases/latest).
 2. Drag **Work Recorder.app** into **Applications** and open it.
 3. Click **Permissions & Quick Setup...** in the menu to grant **Screen & System Audio Recording** and **Microphone**.
 
-> **Note on unsigned open-source macOS apps:** On first launch, if macOS says the app cannot be verified, run `xattr -cr "/Applications/Work Recorder.app"` once (or Right-click → Open).
+> **Note on unsigned open-source macOS apps:** Homebrew removes quarantine automatically. If you download the `.dmg` directly on macOS 15 Sequoia+, run `xattr -cr "/Applications/Work Recorder.app"` once (or allow it in **System Settings → Privacy & Security**).
+> **Privacy:** Work Recorder makes **zero network calls by default**. Update checks run only when you explicitly click **Check for Updates...** in the menu.
 
 ---
 
@@ -94,7 +95,7 @@ Right-click the screen-edge tab → **Copy MCP Config (Claude Code / Cursor)**, 
 **5 zero-dependency MCP tools included:**
 - `list_recordings` — Browse recent `<5MB` videos and `<10MB` meeting audio captures.
 - `get_latest_recording` — Grab your latest capture with metadata and next-step guidance.
-- `extract_keyframes` — Extract evenly spaced JPEG keyframes (`AVFoundation` or `ffmpeg`) so any AI agent can inspect UI steps frame by frame.
+- `extract_keyframes` — Extract evenly spaced JPEG keyframes (`AVFoundation` or `ffmpeg`) and attach inline MCP `image` blocks so vision-capable clients (Claude Desktop, Claude Code, Cursor) can inspect UI steps frame by frame.
 - `generate_skill_draft` — Output a ready-to-save `SKILL.md` for Claude Code, Cursor, or Codex.
 - `generate_bug_report` — Format a concise GitHub Issue / Slack bug report referencing your capture.
 

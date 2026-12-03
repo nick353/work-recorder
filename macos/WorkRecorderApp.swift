@@ -83,6 +83,7 @@ final class TooltipPanel: NSPanel {
         backgroundColor = .clear
         hasShadow = true
         ignoresMouseEvents = true
+        sharingType = .none
         level = .statusBar
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
 
@@ -376,6 +377,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var targetW: CGFloat = RecorderNotchView.restW
     private var currentW: CGFloat = RecorderNotchView.restW
     private var closeDeadline: Date?
+    private var mouseTimer: Timer?
+    private var animTimer: Timer?
+    private var mouseTimerFast = false
+    private var pinnedScreenID: CGDirectDisplayID?
 
     private var activeRecProc: Process?
     private var activeRecTmpDir: URL?
@@ -398,7 +403,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupStatusItem()
         setupPanel()
         setupTimers()
-        checkForUpdates(silent: true)
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(screenParamsChanged),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        cleanupActiveProcesses()
+    }
+
+    private func cleanupActiveProcesses() {
+        if let tmpDir = activeRecTmpDir {
+            FileManager.default.createFile(atPath: tmpDir.appendingPathComponent(".stop").path, contents: nil)
+        }
+        if let tmpDir = activeAudTmpDir {
+            FileManager.default.createFile(atPath: tmpDir.appendingPathComponent(".stop").path, contents: nil)
+        }
+        for proc in [activeRecProc, activeAudProc].compactMap({ $0 }) {
+            if proc.isRunning {
+                proc.terminate()
+            }
+        }
+        let deadline = Date().addingTimeInterval(0.8)
+        while Date() < deadline {
+            let recAlive = activeRecProc?.isRunning ?? false
+            let audAlive = activeAudProc?.isRunning ?? false
+            if !recAlive && !audAlive { break }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        activeRecProc = nil
+        activeAudProc = nil
+    }
+
+    @objc private func screenParamsChanged() {
+        repositionPanel()
     }
 
     private func ensureConfig() {
@@ -464,6 +505,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return "/Applications/Work Recorder.app/Contents/Resources/mcp/work_recorder_mcp.py"
     }
 
+    private func findPython() -> String {
+        for cand in ["/opt/homebrew/bin/python3", "/usr/local/bin/python3", "/usr/bin/python3"] {
+            if FileManager.default.isExecutableFile(atPath: cand) { return cand }
+        }
+        return "/usr/bin/python3"
+    }
+
     private func findFfmpeg() -> String? {
         for cand in ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"] {
             if FileManager.default.isExecutableFile(atPath: cand) { return cand }
@@ -524,6 +572,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
+        panel.sharingType = .none
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.contentView = notchView
@@ -531,13 +580,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.orderFrontRegardless()
     }
 
+    private func displayID(for screen: NSScreen) -> CGDirectDisplayID? {
+        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
+    }
+
     private func activeScreen() -> NSScreen {
-        NSScreen.main ?? NSScreen.screens.first!
+        if let pid = pinnedScreenID,
+           let matched = NSScreen.screens.first(where: { displayID(for: $0) == pid }) {
+            return matched
+        }
+        if let primary = NSScreen.screens.first {
+            pinnedScreenID = displayID(for: primary)
+            return primary
+        }
+        return NSScreen.main!
+    }
+
+    private func screenIndexForScreencapture(_ screen: NSScreen) -> Int? {
+        guard let targetID = displayID(for: screen) else { return nil }
+        for (idx, s) in NSScreen.screens.enumerated() {
+            if displayID(for: s) == targetID {
+                return idx + 1
+            }
+        }
+        return nil
+    }
+
+    private func hasAdjacentScreen(on side: String, of screen: NSScreen) -> Bool {
+        let f = screen.frame
+        for other in NSScreen.screens where other !== screen {
+            let of = other.frame
+            let verticalOverlap = min(f.maxY, of.maxY) - max(f.minY, of.minY) > 40
+            if !verticalOverlap { continue }
+            if side == "right" && abs(of.minX - f.maxX) <= 4 { return true }
+            if side == "left" && abs(of.maxX - f.minX) <= 4 { return true }
+        }
+        return false
     }
 
     private func repositionPanel() {
-        let sf = activeScreen().visibleFrame
-        let full = activeScreen().frame
+        let scr = activeScreen()
+        let sf = scr.visibleFrame
+        let full = scr.frame
         let h = RecorderNotchView.totalH
         let w = RecorderNotchView.openW
         let x = (prefs.side == "left") ? full.minX : (full.maxX - w)
@@ -550,12 +634,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func setupTimers() {
-        Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+        scheduleMouseTimer(fast: false)
+    }
+
+    private func scheduleMouseTimer(fast: Bool) {
+        if mouseTimer != nil && mouseTimerFast == fast { return }
+        mouseTimer?.invalidate()
+        mouseTimerFast = fast
+        let interval: TimeInterval = fast ? (1.0 / 30.0) : 0.10
+        mouseTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             self?.tickMouse()
         }
-        Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+        mouseTimer?.tolerance = fast ? 0.005 : 0.03
+    }
+
+    private func ensureAnimTimerRunning() {
+        if animTimer != nil { return }
+        animTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
             self?.tickAnim()
         }
+    }
+
+    private func isAnyRecording() -> Bool {
+        if case .recording = notchView.recState { return true }
+        if case .recording = notchView.audState { return true }
+        return false
     }
 
     private func isAnyActive() -> Bool {
@@ -573,16 +676,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func tickMouse() {
         let m = NSEvent.mouseLocation
         let pf = panel.frame
+        let sharedEdge = hasAdjacentScreen(on: prefs.side, of: activeScreen())
+        let restHotW: CGFloat = sharedEdge ? 6 : 16
+        let hotW = currentW > RecorderNotchView.restW + 2 ? (currentW + 10) : restHotW
         let hot: NSRect
         if prefs.side == "left" {
-            hot = NSRect(x: pf.minX - 2, y: pf.minY, width: max(currentW + 10, 16), height: pf.height)
+            hot = NSRect(x: pf.minX - 2, y: pf.minY, width: hotW, height: pf.height)
         } else {
-            hot = NSRect(x: pf.maxX - max(currentW + 10, 16), y: pf.minY, width: max(currentW + 10, 16) + 2, height: pf.height)
+            hot = NSRect(x: pf.maxX - hotW, y: pf.minY, width: hotW + 2, height: pf.height)
         }
 
         if hot.contains(m) {
             closeDeadline = nil
-            targetW = RecorderNotchView.openW
+            if targetW != RecorderNotchView.openW {
+                targetW = RecorderNotchView.openW
+                ensureAnimTimerRunning()
+            }
+            scheduleMouseTimer(fast: true)
             if currentW > RecorderNotchView.openW * 0.75 {
                 let winPt = panel.convertPoint(fromScreen: m)
                 let local = notchView.convert(winPt, from: nil)
@@ -600,32 +710,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 tooltip.orderOut(nil)
             }
             if isAnyActive() {
-                targetW = RecorderNotchView.openW
+                if targetW != RecorderNotchView.openW {
+                    targetW = RecorderNotchView.openW
+                    ensureAnimTimerRunning()
+                }
+                scheduleMouseTimer(fast: true)
             } else if targetW > RecorderNotchView.restW {
                 if closeDeadline == nil {
                     closeDeadline = Date().addingTimeInterval(0.32)
                 } else if let dl = closeDeadline, Date() >= dl {
                     targetW = RecorderNotchView.restW
                     closeDeadline = nil
+                    ensureAnimTimerRunning()
                 }
+            } else if currentW <= RecorderNotchView.restW + 0.5 {
+                scheduleMouseTimer(fast: false)
             }
         }
     }
 
     private func tickAnim() {
         var dirty = false
-        if case .recording = notchView.recState {
+        var keepRunning = false
+        if isAnyRecording() {
             notchView.pulsePhase += 0.10
             dirty = true
-        } else if case .recording = notchView.audState {
-            notchView.pulsePhase += 0.10
-            dirty = true
+            keepRunning = true
         }
         let diff = targetW - currentW
         if abs(diff) >= 0.25 {
             currentW += diff * 0.24
             notchView.currentW = currentW
             dirty = true
+            keepRunning = true
         } else if currentW != targetW {
             currentW = targetW
             notchView.currentW = currentW
@@ -633,6 +750,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if dirty {
             notchView.needsDisplay = true
+        }
+        if !keepRunning {
+            animTimer?.invalidate()
+            animTimer = nil
         }
     }
 
@@ -653,7 +774,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             switch notchView.audState {
             case .idle: text = L("押して会議録音（自分＋相手の声・10MB以下・自動コピー）", "Click to record meeting audio (mic + system, <10MB, auto Cmd+V)")
-            case .recording: text = L("押して録音停止 → 自動コピー", "Click to stop & copy MP3")
+            case .recording: text = L("押して録音停止 → 自動コピー", "Click to stop & copy MP3/M4A")
             case .saving: text = L("録音を保存しています...", "Stopping audio...")
             case .shrinking: text = L("音量調整＆10MB以下に軽量化中...", "Normalizing & compressing under 10MB...")
             case .copied(let sz): text = L("音声コピー済み（\(sz)）Cmd+V で貼り付けできます", "Audio copied (\(sz)) — press Cmd+V to paste")
@@ -662,15 +783,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tooltip.show(text: text, anchorRect: anchor, side: prefs.side, screenFrame: activeScreen().visibleFrame)
     }
 
+    private func screenContaining(_ pt: NSPoint) -> NSScreen {
+        NSScreen.screens.first(where: { $0.frame.contains(pt) }) ?? activeScreen()
+    }
+
     private func handleDrag(to pt: NSPoint) {
         tooltip.orderOut(nil)
-        let sf = activeScreen().visibleFrame
+        let scr = screenContaining(pt)
+        pinnedScreenID = displayID(for: scr)
+        let sf = scr.visibleFrame
         prefs.yFrac = 1.0 - ((pt.y - sf.minY) / max(1, sf.height))
         repositionPanel()
     }
 
     private func handleDragEnd(at pt: NSPoint) {
-        let full = activeScreen().frame
+        let scr = screenContaining(pt)
+        pinnedScreenID = displayID(for: scr)
+        let full = scr.frame
         prefs.side = (pt.x < full.midX) ? "left" : "right"
         repositionPanel()
     }
@@ -729,6 +858,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             notify(title: L("画面録画中です", "Screen recording is active"), body: L("先に画面録画を止めてください", "Stop screen recording first"))
             return
         }
+        let macOS15 = OperatingSystemVersion(majorVersion: 15, minorVersion: 0, patchVersion: 0)
+        if !ProcessInfo.processInfo.isOperatingSystemAtLeast(macOS15) {
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.messageText = L("会議録音は macOS 15 Sequoia 以降が必要です", "Meeting Audio requires macOS 15 Sequoia or later")
+            alert.informativeText = L(
+                "システム音＋マイクの同時録音（BlackHole不要）には macOS 15 の ScreenCaptureKit が必要です。\n画面録画（および Option+クリックでの声あり録画）は macOS 13 以降でご利用いただけます。",
+                "Dual-track system + microphone capture without BlackHole requires macOS 15 ScreenCaptureKit.\nScreen recording (and Option+Click narrated recording) works on macOS 13+."
+            )
+            alert.addButton(withTitle: L("OK", "OK"))
+            alert.runModal()
+            return
+        }
         guard ensureEncoderReady(forAudio: true) else { return }
         loadConfig()
         startAudioRecording()
@@ -755,6 +897,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             args.append(contentsOf: ["--mic", "default"])
         }
         args.append(contentsOf: ["-v", "-x"])
+        if let dispIdx = screenIndexForScreencapture(activeScreen()), NSScreen.screens.count > 1 {
+            args.append(contentsOf: ["-D", "\(dispIdx)"])
+        }
         if config.show_clicks ?? true {
             args.append("-k")
         }
@@ -765,6 +910,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         proc.arguments = args
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:" + (env["PATH"] ?? "")
+        if let shrinker = bundledVideoShrinkerBin() {
+            env["WORKREC_VIDEO_SHRINKER"] = shrinker
+        }
         proc.environment = env
 
         proc.terminationHandler = { [weak self] _ in
@@ -781,6 +929,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             activeRecVoice = voice
             notchView.recState = .recording(started: Date())
             targetW = RecorderNotchView.openW
+            ensureAnimTimerRunning()
             notchView.needsDisplay = true
         } catch {
             notify(title: L("録画を開始できませんでした", "Could not start recording"), body: error.localizedDescription)
@@ -895,6 +1044,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             activeAudOutBase = outBase
             notchView.audState = .recording(started: Date())
             targetW = RecorderNotchView.openW
+            ensureAnimTimerRunning()
             notchView.needsDisplay = true
         } catch {
             notify(title: L("録音を開始できませんでした", "Could not start audio"), body: error.localizedDescription)
@@ -1101,11 +1251,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     @objc private func copyMcpConfig() {
         let script = bundledMcpServerScript()
+        let py = findPython()
         let json = """
         {
           "mcpServers": {
             "work-recorder": {
-              "command": "python3",
+              "command": "\(py)",
               "args": ["\(script)"]
             }
           }

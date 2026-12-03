@@ -9,6 +9,7 @@ and turn recorded workflows into reusable SKILL.md files or bug reports.
 
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import json
 import os
@@ -17,11 +18,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
 SERVER_NAME = "work-recorder"
-SERVER_VERSION = "1.1.0"
+SERVER_VERSION = "1.2.0"
 DEFAULT_RECORDINGS_DIR = Path.home() / "Movies" / "WorkRecorder"
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".webm"}
 AUDIO_EXTS = {".mp3", ".m4a", ".wav", ".aac", ".ogg"}
@@ -108,7 +110,23 @@ def find_video_shrinker() -> str | None:
     return None
 
 
-def extract_keyframes(video_path: str, max_frames: int = 6) -> dict[str, Any]:
+def cleanup_old_frame_dirs(max_age_sec: int = 86400) -> None:
+    tmp_root = Path(tempfile.gettempdir())
+    now = time.time()
+    try:
+        for entry in tmp_root.glob("workrec-frames-*"):
+            if entry.is_dir():
+                try:
+                    if now - entry.stat().st_mtime > max_age_sec:
+                        shutil.rmtree(entry, ignore_errors=True)
+                except OSError:
+                    pass
+    except OSError:
+        pass
+
+
+def extract_keyframes(video_path: str, max_frames: int = 6, include_images: bool = True) -> dict[str, Any]:
+    cleanup_old_frame_dirs()
     p = Path(os.path.expanduser(video_path)).resolve()
     if not p.is_file():
         raise FileNotFoundError(f"Recording not found: {p}")
@@ -130,6 +148,7 @@ def extract_keyframes(video_path: str, max_frames: int = 6) -> dict[str, Any]:
             try:
                 data = json.loads(res.stdout.strip().splitlines()[-1])
                 data["extractor"] = "video-shrinker"
+                data["include_images"] = bool(include_images)
                 return data
             except json.JSONDecodeError:
                 pass
@@ -185,6 +204,7 @@ def extract_keyframes(video_path: str, max_frames: int = 6) -> dict[str, Any]:
         "output_dir": str(out_dir),
         "frames": frames,
         "extractor": "ffmpeg",
+        "include_images": bool(include_images),
     }
 
 
@@ -312,12 +332,17 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "extract_keyframes",
-        "description": "Extract evenly spaced JPEG keyframes from a recorded video so any vision-capable AI agent can inspect the workflow frame by frame.",
+        "description": "Extract evenly spaced JPEG keyframes from a recorded video and return both file paths and inline MCP image blocks so any vision-capable AI agent (Claude Desktop, Claude Code, Cursor) can inspect the workflow frame by frame.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "path": {"type": "string", "description": "Absolute path to the MP4/MOV recording."},
                 "max_frames": {"type": "integer", "minimum": 1, "maximum": 16, "default": 6},
+                "include_images": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Attach up to 6 base64 JPEG image blocks inline for MCP clients without direct local file access.",
+                },
             },
             "required": ["path"],
         },
@@ -391,6 +416,7 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         return extract_keyframes(
             video_path=str(args["path"]),
             max_frames=int(args.get("max_frames", 6)),
+            include_images=bool(args.get("include_images", True)),
         )
 
     if name == "generate_skill_draft":
@@ -467,12 +493,31 @@ def handle_message(msg: dict[str, Any]) -> None:
                 if isinstance(payload, dict) and set(payload.keys()) == {"markdown"}
                 else json.dumps(payload, ensure_ascii=False, indent=2)
             )
+            content: list[dict[str, Any]] = [{"type": "text", "text": text}]
+            if (
+                tool_name == "extract_keyframes"
+                and isinstance(payload, dict)
+                and payload.get("include_images", True)
+            ):
+                for fp in (payload.get("frames") or [])[:6]:
+                    try:
+                        raw_bytes = Path(fp).read_bytes()
+                        if len(raw_bytes) <= 1_500_000:
+                            content.append(
+                                {
+                                    "type": "image",
+                                    "data": base64.b64encode(raw_bytes).decode("ascii"),
+                                    "mimeType": "image/jpeg",
+                                }
+                            )
+                    except OSError:
+                        continue
             send_response(
                 {
                     "jsonrpc": "2.0",
                     "id": req_id,
                     "result": {
-                        "content": [{"type": "text", "text": text}],
+                        "content": content,
                         "isError": False,
                     },
                 }

@@ -43,18 +43,35 @@ if [ "$HAS_SYS" = 0 ] && [ "$HAS_MIC" = 0 ]; then
   exit 1
 fi
 
-# 入力ピーク確認（完全無音のトラックを loudnorm しても安全だが、完全無音なら無駄な処理を省く）
+# 入力ピーク確認（ffmpeg パス時のみ参照。ゼロ依存 Swift パスは自前でスキャンするため python3 を起動しない）
 SYS_PEAK=1
 MIC_PEAK=1
-if [ -f "$TMP_DIR/capture_meta.json" ]; then
+if [ -f "$TMP_DIR/capture_meta.json" ] && command -v ffmpeg >/dev/null 2>&1 && [ "${WORKREC_FORCE_NATIVE:-0}" != "1" ]; then
   SYS_PEAK=$("$PYBIN" -c "import json,sys; d=json.load(open(sys.argv[1])); print(int(d.get('sys_peak',1)))" "$TMP_DIR/capture_meta.json" 2>/dev/null || echo 1)
   MIC_PEAK=$("$PYBIN" -c "import json,sys; d=json.load(open(sys.argv[1])); print(int(d.get('mic_peak',1)))" "$TMP_DIR/capture_meta.json" 2>/dev/null || echo 1)
 fi
 log "トラック状況: has_sys=$HAS_SYS(peak=$SYS_PEAK) has_mic=$HAS_MIC(peak=$MIC_PEAK)"
 
 # Zero-dependency fallback: if ffmpeg is not installed (or WORKREC_FORCE_NATIVE=1),
-# mix raw PCM tracks with Python stdlib and encode AAC (.m4a) via macOS built-in afconvert.
+# prefer the bundled native Swift streaming mixer (zero Python/CLT dependency, fast for 90+ min, auto-splits <10MB).
+BASE="$(cd "$(dirname "$0")/.." && pwd)"
+SHRINKER="${WORKREC_VIDEO_SHRINKER:-$BASE/bin/video-shrinker}"
 if { ! command -v ffmpeg >/dev/null 2>&1 || [ "${WORKREC_FORCE_NATIVE:-0}" = "1" ]; } && command -v afconvert >/dev/null 2>&1; then
+  if [ -x "$SHRINKER" ]; then
+    log "ffmpeg 未検出のため内蔵 Swift mix-audio + afconvert でゼロ依存変換を実行"
+    MIX_ARGS=(mix-audio "$OUT_BASE" --max-mb "$MAX_MB" --bitrate "$BITRATE")
+    [ "$HAS_SYS" = 1 ] && MIX_ARGS+=(--sys "$SYS")
+    [ "$HAS_MIC" = 1 ] && MIX_ARGS+=(--mic "$MIC")
+    if NATIVE_OUT=$("$SHRINKER" "${MIX_ARGS[@]}" 2>>"$LOG"); then
+      log "内蔵音声変換完了: $NATIVE_OUT"
+      rm -rf "$TMP_DIR"
+      printf '%s\n' "$NATIVE_OUT"
+      exit 0
+    fi
+    log "内蔵 mix-audio に失敗"
+    echo "音声の軽量化に失敗しました（詳細: $LOG）" >&2
+    exit 1
+  fi
   log "ffmpeg 未検出のため Python + macOS afconvert でゼロ依存変換を実行"
   MIX_WAV="$TMP_DIR/mix.wav"
   DUR=$("$PYBIN" - "$SYS" "$MIC" "$HAS_SYS" "$HAS_MIC" "$MIX_WAV" <<'PYEOF'

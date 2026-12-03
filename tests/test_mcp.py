@@ -109,6 +109,32 @@ class TestWorkRecorderMcp(unittest.TestCase):
         self.assertIn("## Bug: Save button freezes", bug_md)
         self.assertIn("Modal closes", bug_md)
 
+    def test_extract_keyframes_attaches_inline_images(self):
+        demo_mp4 = ROOT / "docs" / "demo.mp4"
+        if not demo_mp4.is_file():
+            self.skipTest("demo.mp4 not present")
+        out = self._rpc([
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {
+                    "name": "extract_keyframes",
+                    "arguments": {"path": str(demo_mp4), "max_frames": 2, "include_images": True},
+                },
+            }
+        ])
+        res = out[0]["result"]
+        self.assertFalse(res["isError"])
+        content = res["content"]
+        self.assertEqual(content[0]["type"], "text")
+        meta = json.loads(content[0]["text"])
+        self.assertGreaterEqual(len(meta["frames"]), 1)
+        image_blocks = [c for c in content[1:] if c.get("type") == "image"]
+        self.assertEqual(len(image_blocks), len(meta["frames"]))
+        self.assertEqual(image_blocks[0]["mimeType"], "image/jpeg")
+        self.assertGreater(len(image_blocks[0]["data"]), 100)
+
 
 if __name__ == "__main__":
     unittest.main()

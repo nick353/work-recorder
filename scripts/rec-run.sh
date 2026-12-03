@@ -11,17 +11,27 @@ DIR="$1"; shift
 MIC=""
 if [ "${1:-}" = "--mic" ]; then MIC="$2"; shift 2; fi
 PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:$PATH"
+BASE="$(cd "$(dirname "$0")/.." && pwd)"
+SHRINKER="${WORKREC_VIDEO_SHRINKER:-$BASE/bin/video-shrinker}"
 FIFO="$DIR/.ctl"
 # .stop は消さない（Mac が重いと起動より先に押され、ここで消すと二度と止まらなくなる。フォルダは毎回新しい）
 rm -f "$FIFO"
 mkfifo "$FIFO"
 APID=""
 if [ -n "$MIC" ]; then
-  # ":default" は既定のマイク（名前は言語の設定で変わるので使わない）
-  ffmpeg -nostdin -hide_banner -loglevel error -f avfoundation -i ":default" -ac 1 -c:a aac -b:a 64k "$DIR/voice.m4a" 2>>"$DIR/voice.log" &
-  APID=$!
-  # screencapture と同時に起動すると声の側が固まって何も書かない（2026-11-17 実測）。書き始めを待ってから録画へ
-  for _ in $(seq 1 40); do { [ -s "$DIR/voice.m4a" ] || [ -f "$DIR/.stop" ]; } && break; sleep 0.25; done
+  if command -v ffmpeg >/dev/null 2>&1 && [ "${WORKREC_FORCE_NATIVE:-0}" != "1" ]; then
+    # ":default" は既定のマイク（名前は言語の設定で変わるので使わない）
+    ffmpeg -nostdin -hide_banner -loglevel error -f avfoundation -i ":default" -ac 1 -c:a aac -b:a 64k "$DIR/voice.m4a" 2>>"$DIR/voice.log" &
+    APID=$!
+  elif [ -x "$SHRINKER" ]; then
+    # Zero-dependency native microphone capture via AVAudioRecorder
+    "$SHRINKER" record-mic "$DIR/voice.m4a" "$DIR/.stop" --max-sec 10800 2>>"$DIR/voice.log" &
+    APID=$!
+  fi
+  if [ -n "$APID" ]; then
+    # screencapture と同時に起動すると声の側が固まって何も書かない。書き始めを待ってから録画へ
+    for _ in $(seq 1 20); do { [ -s "$DIR/voice.m4a" ] || [ -f "$DIR/.stop" ] || ! kill -0 "$APID" 2>/dev/null; } && break; sleep 0.2; done
+  fi
 fi
 /usr/sbin/screencapture "$@" < "$FIFO" &
 PID=$!

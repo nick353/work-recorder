@@ -46,7 +46,7 @@ brew install --cask nick353/tap/work-recorder
 ```
 
 **または `.dmg` をダウンロード：**
-1. [GitHub Releases](https://github.com/nick353/work-recorder/releases/latest) から **`Work-Recorder-1.1.0-universal.dmg`** をダウンロード。
+1. [GitHub Releases](https://github.com/nick353/work-recorder/releases/latest) から **`Work-Recorder-1.2.0-universal.dmg`** をダウンロード。
 2. **Work Recorder.app** を **Applications** へドラッグして起動。
 3. メニューの **権限と初期設定ガイド...** から「画面収録とシステムオーディオ録音」「マイク」を許可。
 

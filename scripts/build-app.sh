@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${1:-1.1.0}"
+VERSION="${1:-1.2.0}"
 APP_NAME="Work Recorder"
 BIN_NAME="WorkRecorder"
 BUNDLE_ID="com.nick353.work-recorder"
