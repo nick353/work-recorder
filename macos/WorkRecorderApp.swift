@@ -83,7 +83,9 @@ final class TooltipPanel: NSPanel {
         backgroundColor = .clear
         hasShadow = true
         ignoresMouseEvents = true
-        sharingType = .none
+        if ProcessInfo.processInfo.environment["WORKREC_ALLOW_CAPTURE"] != "1" {
+            sharingType = .none
+        }
         level = .statusBar
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
 
@@ -105,10 +107,10 @@ final class TooltipPanel: NSPanel {
         label.stringValue = text
         let font = NSFont.systemFont(ofSize: 11.5, weight: .medium)
         let tw = (text as NSString).size(withAttributes: [.font: font]).width
-        let w = min(max(ceil(tw) + 24, 120), 380)
+        let w = min(max(ceil(tw) + 34, 140), 460)
         let h: CGFloat = 32
         contentView?.frame = NSRect(x: 0, y: 0, width: w, height: h)
-        label.frame = NSRect(x: 12, y: 7, width: w - 24, height: 17)
+        label.frame = NSRect(x: 12, y: 7, width: w - 20, height: 17)
 
         let x = (side == "left") ? (anchorRect.maxX + 8) : (anchorRect.minX - w - 8)
         var y = anchorRect.midY - h / 2
@@ -572,7 +574,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
-        panel.sharingType = .none
+        if ProcessInfo.processInfo.environment["WORKREC_ALLOW_CAPTURE"] != "1" {
+            panel.sharingType = .none
+        }
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.contentView = notchView
